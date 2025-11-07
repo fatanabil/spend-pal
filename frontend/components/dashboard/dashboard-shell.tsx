@@ -68,6 +68,7 @@ export function DashboardShell({
   const { user, logout } = useAuth();
   const [isNavigating, setIsNavigating] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const title = resolveTitle(pathname ?? "");
 
@@ -76,11 +77,15 @@ export function DashboardShell({
   }, [pathname]);
 
   const handleNavigate = (href: string) => {
-    if (href === pathname) return;
+    if (href === pathname) {
+      setSidebarOpen(false);
+      return;
+    }
     setIsNavigating(true);
     startTransition(() => {
       router.push(href);
     });
+    setSidebarOpen(false);
   };
 
   const openLogoutDialog = () => {
@@ -93,13 +98,27 @@ export function DashboardShell({
   };
 
   return (
-    <div className="flex min-h-screen bg-muted/30">
+    <div className="relative flex min-h-screen bg-muted/30">
       {isNavigating ? (
         <div className="pointer-events-none fixed inset-x-0 top-0 z-9998 h-1 overflow-hidden bg-primary/20">
           <div className="h-full w-full origin-left animate-progress bg-primary" />
         </div>
       ) : null}
-      <aside className="hidden w-64 flex-col border-r bg-card/70 px-4 pb-6 pt-8 backdrop-blur lg:flex xl:w-72">
+
+      {sidebarOpen ? (
+        <div
+          className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm transition-opacity lg:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      ) : null}
+
+      <aside
+        className={cn(
+          "fixed inset-y-0 left-0 z-50 w-64 -translate-x-full flex flex-col border-r bg-card px-4 pb-6 pt-8 transition-transform duration-300",
+          "lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 lg:self-start xl:w-72",
+          sidebarOpen && "translate-x-0"
+        )}
+      >
         <div className="flex items-center gap-2 px-2">
           <div className="size-9 rounded-full bg-primary/10" />
           <div>
@@ -108,7 +127,7 @@ export function DashboardShell({
           </div>
         </div>
 
-        <nav className="mt-8 space-y-1">
+        <nav className="mt-8 space-y-1 grow">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive = pathname.startsWith(item.href);
@@ -147,31 +166,20 @@ export function DashboardShell({
         </div>
       </aside>
 
-      <div className="flex flex-1 flex-col">
+      <div className="flex flex-1 flex-col max-h-screen">
         <header className="sticky top-0 z-30 border-b bg-card/90 backdrop-blur">
           <div className="flex h-16 flex-wrap items-center gap-3 px-3 sm:px-6">
+            <Button
+              variant="outline"
+              size="icon"
+              className="lg:hidden"
+              onClick={() => setSidebarOpen((prev) => !prev)}
+              aria-label="Toggle sidebar"
+            >
+              <LayoutDashboard className="size-4" />
+            </Button>
             <h1 className="text-lg font-semibold text-foreground">{title}</h1>
-            <nav className="ml-auto flex items-center gap-2 lg:hidden">
-              {NAV_ITEMS.map((item) => {
-                const Icon = item.icon;
-                const isActive = pathname.startsWith(item.href);
-                return (
-                  <button
-                    key={item.href}
-                    type="button"
-                    onClick={() => handleNavigate(item.href)}
-                    className={cn(
-                      "flex size-9 items-center justify-center rounded-full border transition-colors",
-                      isActive
-                        ? "border-primary/50 bg-primary/10 text-primary"
-                        : "border-transparent text-muted-foreground hover:border-muted hover:text-foreground"
-                    )}
-                  >
-                    <Icon className="size-4" />
-                  </button>
-                );
-              })}
-            </nav>
+            <div className="ml-auto" />
             <div className="hidden items-center gap-3 lg:ml-auto lg:flex">
               <div className="text-sm">
                 <p className="font-medium text-foreground">{user?.name ?? "Pengguna"}</p>
@@ -190,7 +198,7 @@ export function DashboardShell({
           </div>
         </header>
 
-        <main className="flex-1 px-3 py-8 sm:px-6 lg:px-10">
+        <main className="px-3 py-8 sm:px-6 lg:px-10 max-w-dvw grow overflow-y-auto">
           <div className="mx-auto w-full max-w-6xl">{children}</div>
         </main>
       </div>
