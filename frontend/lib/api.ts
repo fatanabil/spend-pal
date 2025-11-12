@@ -1,6 +1,10 @@
+import { clearSession } from "./auth";
+
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ??
   "http://localhost:8080/api";
+
+const AUTH_ROUTES = ["/login", "/register"];
 
 export interface ApiError {
   status: number;
@@ -48,6 +52,16 @@ export async function apiFetch<T>(
   const payload = isJson ? await response.json() : null;
 
   if (!response.ok) {
+    if (response.status === 401) {
+      if (typeof window !== "undefined") {
+        clearSession();
+        const currentPath = window.location.pathname;
+        if (!AUTH_ROUTES.includes(currentPath)) {
+          window.location.href = "/login";
+        }
+      }
+    }
+
     const error: ApiError = {
       status: response.status,
       message:

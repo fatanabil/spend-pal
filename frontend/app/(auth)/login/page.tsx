@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/input";
 import type { ApiError } from "@/lib/api";
 import { login } from "@/lib/api";
 import { setSession } from "@/lib/auth";
+import { useAuth } from "@/hooks/useAuth";
 
 const loginSchema = z.object({
   email: z
@@ -38,6 +39,11 @@ export default function LoginPage() {
   const searchParams = useSearchParams();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { loading } = useAuth({
+    redirectIfAuthenticated: true,
+    redirectTo: "/dashboard",
+    redirectIfUnauthenticated: false,
+  });
 
   const registered = searchParams.get("registered");
 
@@ -65,6 +71,14 @@ export default function LoginPage() {
       setSubmitting(false);
     }
   };
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">
+        Memuat sesi...
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

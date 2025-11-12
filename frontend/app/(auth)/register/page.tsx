@@ -19,6 +19,7 @@ import {
 import { Input } from "@/components/ui/input";
 import type { ApiError } from "@/lib/api";
 import { register } from "@/lib/api";
+import { useAuth } from "@/hooks/useAuth";
 
 const registerSchema = z.object({
   name: z.string().min(2, "Nama minimal 2 karakter"),
@@ -35,6 +36,11 @@ export default function RegisterPage() {
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { loading } = useAuth({
+    redirectIfAuthenticated: true,
+    redirectTo: "/dashboard",
+    redirectIfUnauthenticated: false,
+  });
 
   const form = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema),
@@ -60,6 +66,14 @@ export default function RegisterPage() {
       setSubmitting(false);
     }
   };
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">
+        Memuat sesi...
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

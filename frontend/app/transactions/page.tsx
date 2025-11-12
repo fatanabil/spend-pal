@@ -154,8 +154,8 @@ export default function TransactionsPage() {
     setDialogError(null);
 
     const payload: TransactionInput = {
-      categoryId: values.categoryId,
-      walletId: values.walletId,
+      categoryId: values.categoryId ?? null,
+      walletId: values.walletId ?? null,
       amount: Number(values.amount),
       note: values.note,
       type: values.type,

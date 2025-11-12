@@ -65,7 +65,9 @@ export function DashboardShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, logout } = useAuth();
+  const { user, logout, loading } = useAuth({
+    redirectIfUnauthenticated: true,
+  });
   const [isNavigating, setIsNavigating] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -96,6 +98,14 @@ export function DashboardShell({
     logout();
     setLogoutConfirmOpen(false);
   };
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-muted/40">
+        <div className="text-sm text-muted-foreground">Memuat sesi...</div>
+      </div>
+    );
+  }
 
   return (
     <div className="relative flex min-h-screen bg-muted/30">

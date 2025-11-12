@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, type Resolver } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 
@@ -15,6 +15,22 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { CalendarIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { format } from "date-fns";
 
 const numberFormatter = new Intl.NumberFormat("id-ID");
 
@@ -29,23 +45,17 @@ function parseAmountInput(value: string) {
 }
 
 const transactionSchema = z.object({
-  walletId: z.coerce.number({ invalid_type_error: "Pilih wallet" }),
-  categoryId: z.number().nullable().optional(),
-  amount: z.coerce
-    .number({ invalid_type_error: "Nominal wajib diisi" })
-    .gt(0, "Nominal harus lebih dari 0"),
+  walletId: z.coerce.number().int(),
+  categoryId: z
+    .union([z.coerce.number().int(), z.literal(null)])
+    .optional(),
+  amount: z.coerce.number().gt(0, "Nominal harus lebih dari 0"),
   note: z.string().optional().default(""),
-  type: z.enum(["income", "expense"], {
-    required_error: "Tipe transaksi wajib diisi",
-  }),
-  date: z
-    .string({ required_error: "Tanggal wajib diisi" })
-    .refine((value) => Boolean(value), "Tanggal wajib diisi"),
+  type: z.enum(["income", "expense"]),
+  date: z.string().min(1, "Tanggal wajib diisi"),
 });
 
-export type TransactionFormValues = z.infer<typeof transactionSchema> & {
-  categoryId: number | null;
-};
+export type TransactionFormValues = z.infer<typeof transactionSchema>;
 
 export type TransactionFormProps = {
   mode: "create" | "edit";
@@ -72,7 +82,7 @@ export function TransactionForm({
   onSubmit,
 }: TransactionFormProps) {
   const form = useForm<TransactionFormValues>({
-    resolver: zodResolver(transactionSchema),
+    resolver: zodResolver(transactionSchema) as Resolver<TransactionFormValues>,
     defaultValues: {
       walletId: defaultValues?.walletId ?? (wallets[0]?.id ?? 0),
       categoryId: defaultValues?.categoryId ?? null,
@@ -158,19 +168,23 @@ export function TransactionForm({
           render={({ field }) => (
             <FormItem>
               <FormLabel>Wallet</FormLabel>
-              <FormControl>
-                <select
-                  className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm shadow-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                  value={field.value}
-                  onChange={(event) => field.onChange(Number(event.target.value))}
-                >
+              <Select
+                value={field.value !== undefined ? String(field.value) : ""}
+                onValueChange={(value) => field.onChange(Number(value))}
+              >
+                <FormControl>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Pilih wallet" />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
                   {wallets.map((wallet) => (
-                    <option key={wallet.id} value={wallet.id}>
+                    <SelectItem key={wallet.id} value={String(wallet.id)}>
                       {wallet.name}
-                    </option>
+                    </SelectItem>
                   ))}
-                </select>
-              </FormControl>
+                </SelectContent>
+              </Select>
               <FormMessage />
             </FormItem>
           )}
@@ -182,24 +196,30 @@ export function TransactionForm({
           render={({ field }) => (
             <FormItem>
               <FormLabel>Kategori</FormLabel>
-              <FormControl>
-                <select
-                  className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm shadow-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                  value={field.value ?? ""}
-                  onChange={(event) =>
-                    field.onChange(
-                      event.target.value ? Number(event.target.value) : null
-                    )
-                  }
-                >
-                  <option value="">Tanpa kategori</option>
+              <Select
+                value={
+                  field.value === null || field.value === undefined
+                    ? "none"
+                    : String(field.value)
+                }
+                onValueChange={(value) =>
+                  field.onChange(value === "none" ? null : Number(value))
+                }
+              >
+                <FormControl>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Tanpa kategori" />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  <SelectItem value="none">Tanpa kategori</SelectItem>
                   {filteredCategories.map((category) => (
-                    <option key={category.id} value={category.id}>
+                    <SelectItem key={category.id} value={String(category.id)}>
                       {category.name}
-                    </option>
+                    </SelectItem>
                   ))}
-                </select>
-              </FormControl>
+                </SelectContent>
+              </Select>
               <FormMessage />
             </FormItem>
           )}
@@ -237,11 +257,40 @@ export function TransactionForm({
           control={form.control}
           name="date"
           render={({ field }) => (
-            <FormItem>
+            <FormItem className="flex flex-col">
               <FormLabel>Tanggal</FormLabel>
-              <FormControl>
-                <Input type="date" {...field} />
-              </FormControl>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <FormControl>
+                    <Button
+                      variant="outline"
+                      className={cn(
+                        "w-full justify-start text-left font-normal",
+                        !field.value && "text-muted-foreground"
+                      )}
+                    >
+                      <CalendarIcon className="mr-2 size-4" />
+                      {field.value
+                        ? new Date(field.value).toLocaleDateString("id-ID", {
+                            day: "2-digit",
+                            month: "long",
+                            year: "numeric",
+                          })
+                        : "Pilih tanggal"}
+                    </Button>
+                  </FormControl>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar
+                    mode="single"
+                    selected={field.value ? new Date(field.value) : undefined}
+                    onSelect={(date) => {
+                      field.onChange(date ? format(date, "yyyy-MM-dd") : "");
+                    }}
+                    initialFocus
+                  />
+                </PopoverContent>
+              </Popover>
               <FormMessage />
             </FormItem>
           )}
