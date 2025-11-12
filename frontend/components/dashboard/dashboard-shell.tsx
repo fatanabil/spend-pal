@@ -189,22 +189,6 @@ export function DashboardShell({
               <LayoutDashboard className="size-4" />
             </Button>
             <h1 className="text-lg font-semibold text-foreground">{title}</h1>
-            <div className="ml-auto" />
-            <div className="hidden items-center gap-3 lg:ml-auto lg:flex">
-              <div className="text-sm">
-                <p className="font-medium text-foreground">{user?.name ?? "Pengguna"}</p>
-                <p className="text-muted-foreground text-xs">{user?.email ?? "-"}</p>
-              </div>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="text-muted-foreground hover:text-destructive"
-                onClick={openLogoutDialog}
-                aria-label="Logout"
-              >
-                <LogOut className="size-4" />
-              </Button>
-            </div>
           </div>
         </header>
 
